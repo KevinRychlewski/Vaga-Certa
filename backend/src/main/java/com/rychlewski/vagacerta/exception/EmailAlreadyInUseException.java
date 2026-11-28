@@ -1,4 +1,4 @@
-package com.rychlewski.vagacerta.exceptions;
+package com.rychlewski.vagacerta.exception;
 
 
 public class EmailAlreadyInUseException extends RuntimeException {
