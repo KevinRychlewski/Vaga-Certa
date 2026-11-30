@@ -71,4 +71,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problemDetail.setTitle("Conflito de dados");
         return problemDetail;
     }
+
+    @ExceptionHandler
+    public ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problemDetail.setTitle("Credenciais inválidas");
+        return problemDetail;
+    }
 }
