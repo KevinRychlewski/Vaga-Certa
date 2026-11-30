@@ -5,20 +5,18 @@ import com.rychlewski.vagacerta.dto.response.UserResponse;
 import com.rychlewski.vagacerta.entity.User;
 import com.rychlewski.vagacerta.exception.EmailAlreadyInUseException;
 import com.rychlewski.vagacerta.exception.PasswordTooLongException;
+import com.rychlewski.vagacerta.exception.UserNotFoundException;
 import com.rychlewski.vagacerta.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
-
-    private static final int BCRYPT_MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -27,8 +25,8 @@ public class UserService {
     public UserResponse register(RegisterUserRequest request) {
         User user = new User();
         user.setName(request.name());
-        user.setEmail(request.email().strip().toLowerCase(Locale.ROOT));
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
+        user.setEmail(CredentialRules.normalizeEmail(request.email()));
+        if (CredentialRules.exceedsBcryptLimit(request.password())) {
             throw new PasswordTooLongException("Senha muito longa. Use menos caracteres especiais ou emoji");
         }
         if (userRepository.existsByEmail(user.getEmail())) {
@@ -39,4 +37,10 @@ public class UserService {
         return UserResponse.from(usuarioSalvo);
     }
 
+    @Transactional(readOnly = true)
+    public UserResponse findById(UUID id) {
+        return userRepository.findById(id)
+                .map(UserResponse::from)
+                .orElseThrow(UserNotFoundException::new);
+    }
 }
