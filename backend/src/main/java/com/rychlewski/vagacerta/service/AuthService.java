@@ -5,38 +5,41 @@ import com.rychlewski.vagacerta.dto.response.TokenResponse;
 import com.rychlewski.vagacerta.entity.User;
 import com.rychlewski.vagacerta.exception.InvalidCredentialsException;
 import com.rychlewski.vagacerta.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
+import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class AuthService {
-
-    private static final int BCRYPT_MAX_PASSWORD_BYTES = 72;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final String dummyPasswordHash;
+
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.dummyPasswordHash = passwordEncoder.encode("hash-falso-para-igualar-o-tempo");
+    }
 
     @Transactional(readOnly = true)
     public TokenResponse login(LoginRequest request) {
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_PASSWORD_BYTES) {
+        if (CredentialRules.exceedsBcryptLimit(request.password())) {
             throw new InvalidCredentialsException();
         }
 
-        String email = request.email().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(InvalidCredentialsException::new);
+        Optional<User> user = userRepository.findByEmail(CredentialRules.normalizeEmail(request.email()));
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        String hashToCheck = user.map(User::getPasswordHash).orElse(dummyPasswordHash);
+        boolean passwordMatches = passwordEncoder.matches(request.password(), hashToCheck);
+
+        if (user.isEmpty() || !passwordMatches) {
             throw new InvalidCredentialsException();
         }
-
-        return tokenService.generateToken(user);
+        return tokenService.generateToken(user.get());
     }
 }
