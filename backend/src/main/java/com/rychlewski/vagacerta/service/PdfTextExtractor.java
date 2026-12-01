@@ -32,7 +32,9 @@ public class PdfTextExtractor {
                         "O currículo pode ter no máximo " + MAX_PAGES + " páginas.");
             }
 
-            String text = new BoundedTextStripper().getText(document).replace("\u0000", "");
+            BoundedTextStripper stripper = new BoundedTextStripper();
+            stripper.setLineSeparator("\n");
+            String text = stripper.getText(document).replace("\u0000", "");
             if (text.isBlank()) {
                 throw new InvalidResumeFileException(
                         "Este PDF não tem texto selecionável (parece escaneado ou feito de imagens). "

@@ -36,6 +36,34 @@ class PdfTextExtractorTest {
     }
 
     @Test
+    @DisplayName("Usa sempre \\n como quebra de linha, em qualquer sistema operacional")
+    void extractText_usesUnixLineSeparator() throws IOException {
+        // Arrange: um PDF com duas linhas de texto
+        byte[] pdf;
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            document.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                content.beginText();
+                content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                content.newLineAtOffset(50, 700);
+                content.showText("Primeira linha");
+                content.newLineAtOffset(0, -20);
+                content.showText("Segunda linha");
+                content.endText();
+            }
+            document.save(out);
+            pdf = out.toByteArray();
+        }
+
+        // Act
+        String text = extractor.extractText(pdf);
+
+        // Assert
+        assertThat(text).isEqualTo("Primeira linha\nSegunda linha");
+    }
+
+    @Test
     @DisplayName("Recusa arquivo que não começa com %PDF-")
     void extractText_rejects_whenFileIsNotPdf() {
         byte[] notPdf = "isto é um arquivo de texto".getBytes(StandardCharsets.UTF_8);
