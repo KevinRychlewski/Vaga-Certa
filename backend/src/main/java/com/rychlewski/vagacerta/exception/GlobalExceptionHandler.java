@@ -99,6 +99,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    public ProblemDetail handleResumeNotFound(ResumeNotFoundException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problemDetail.setTitle("Currículo não encontrado");
+        return problemDetail;
+    }
+
+    @ExceptionHandler
     public ProblemDetail handleInvalidResumeFile(InvalidResumeFileException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
         problemDetail.setTitle("Arquivo de currículo inválido");
