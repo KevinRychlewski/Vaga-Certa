@@ -96,6 +96,18 @@ class PdfTextExtractorTest {
                 .hasMessageContaining("10 páginas");
     }
 
+    @Test
+    @DisplayName("Recusa PDF com texto acima de 50 mil caracteres")
+    void extractText_rejects_whenTextIsTooLong() throws IOException {
+        // Arrange: 10 páginas x 6000 caracteres = 60 mil, dentro do limite de páginas
+        byte[] hugeText = buildPdf("a".repeat(6000), 10, false);
+
+        // Act + Assert
+        assertThatThrownBy(() -> extractor.extractText(hugeText))
+                .isInstanceOf(InvalidResumeFileException.class)
+                .hasMessageContaining("longo demais");
+    }
+
     private static byte[] buildPdf(String text, int pages, boolean withPassword) throws IOException {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             for (int i = 0; i < pages; i++) {
